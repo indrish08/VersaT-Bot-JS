@@ -1,0 +1,21 @@
+{
+  "name": "versat-bot",
+  "version": "2.0.0",
+  "description": "Versatile Telegram bot: file transfers between Telegram, Google Drive, rclone remotes and direct links, plus server utilities.",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "setup": "node scripts/setup.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@mtcute/dispatcher": "0.32.8",
+    "@mtcute/node": "0.32.8",
+    "fflate": "0.8.3"
+  }
+}
