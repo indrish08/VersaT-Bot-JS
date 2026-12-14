@@ -43,9 +43,18 @@ export function loadConfig(env = process.env) {
   if (apiIdRaw && !Number.isInteger(apiId)) problems.push('API_ID must be an integer')
 
   let allowedIds = []
+  let ownerIds = []
   let notifyIds = []
   try {
     allowedIds = parseIdList(env.ALLOWED_IDS, 'ALLOWED_IDS')
+  } catch (e) {
+    problems.push(e.message)
+  }
+  try {
+    ownerIds = parseIdList(env.OWNER_IDS, 'OWNER_IDS')
+    for (const id of ownerIds) {
+      if (id <= 0) problems.push(`OWNER_IDS: "${id}" is a chat ID; owners must be user IDs`)
+    }
   } catch (e) {
     problems.push(e.message)
   }
@@ -67,6 +76,7 @@ export function loadConfig(env = process.env) {
     apiHash,
     botToken,
     allowedIds,
+    ownerIds,
     notifyIds,
     splitSize,
     downloadDir: path.resolve(ROOT, env.DOWNLOAD_DIR?.trim() || 'downloads'),
