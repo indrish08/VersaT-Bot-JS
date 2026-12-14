@@ -28,8 +28,9 @@ Object.assign(process.env, {
   FAKE_RCLONE_LOG: rcloneLog,
 })
 const { forward } = await import('../src/commands/basic.js')
+const { isHttpUrl } = await import('../src/lib/links.js')
 const { copyCommand } = await import('../src/transfer/rclone.js')
-const { tgLinkDownload } = await import('../src/transfer/telegram.js')
+const { tgLinkDownload, upload } = await import('../src/transfer/telegram.js')
 
 test.after(() => rm(root, { recursive: true, force: true }))
 
@@ -99,4 +100,20 @@ test('/rc still converts alchemist links and passes raw rclone paths through', {
   assert.deepEqual(JSON.parse(await readFile(rcloneLog, 'utf8')), ['copy', '--', 'remote:Dir/a.mkv', 'bot:a.mkv'])
   await copyCommand(tg, fakeMsg('/rc gd:folder/file'))
   assert.deepEqual(JSON.parse(await readFile(rcloneLog, 'utf8')), ['copy', '--', 'gd:folder/file', 'bot:file'])
+})
+
+test('isHttpUrl accepts only parseable http(s) URLs', () => {
+  assert.equal(isHttpUrl('https://example.com/a'), true)
+  assert.equal(isHttpUrl('HTTP://example.com'), true)
+  assert.equal(isHttpUrl('httpdocs/file.txt'), false)
+  assert.equal(isHttpUrl('http-notes.txt'), false)
+  assert.equal(isHttpUrl('https//missing-colon'), false)
+  assert.equal(isHttpUrl('ftp://example.com/a'), false)
+  assert.equal(isHttpUrl(''), false)
+})
+
+test('/up treats an "http..." local path as a path, not a URL', async () => {
+  const msg = fakeMsg('/up httpdocs/missing.txt')
+  await upload({}, msg)
+  assert.deepEqual(msg.replies, ['Path not found: httpdocs/missing.txt'])
 })

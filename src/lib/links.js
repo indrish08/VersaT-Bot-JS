@@ -38,3 +38,13 @@ export function extractTmeLinks(text = '') {
     .map(parseTmeLink)
     .filter(Boolean)
 }
+
+/** True only for text that parses as an absolute http: or https: URL. */
+export function isHttpUrl(text) {
+  try {
+    const { protocol } = new URL(text)
+    return protocol === 'http:' || protocol === 'https:'
+  } catch {
+    return false
+  }
+}

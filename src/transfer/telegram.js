@@ -6,7 +6,7 @@ import { FileLocation, InputMedia, html } from '@mtcute/node'
 import { ROOT, getConfig } from '../config.js'
 import { withFreePath } from '../lib/files.js'
 import { argText, sanitizeFilename } from '../lib/format.js'
-import { parseTmeLink } from '../lib/links.js'
+import { isHttpUrl, parseTmeLink } from '../lib/links.js'
 import { createProgress } from '../lib/progress.js'
 import { runOrThrow } from '../lib/run.js'
 import { downloadDirect } from './direct.js'
@@ -183,7 +183,7 @@ export async function upload(tg, msg) {
   }
 
   let target
-  if (msg.command[1].startsWith('http')) {
+  if (isHttpUrl(msg.command[1])) {
     target = await downloadMedia(tg, msg)
     if (!target) return
   } else {
