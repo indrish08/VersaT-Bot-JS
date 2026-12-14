@@ -203,10 +203,9 @@ export async function upload(tg, msg) {
   await msg.answerText(html`<b>Upload Completed : ${path.basename(target)}</b>`)
 }
 
-/** /tg: download the media of a t.me message link (from the argument or the replied message). */
+/** /tg: download the media of a t.me message link (the argument, else the replied message). */
 export async function tgLinkDownload(tg, msg) {
-  const replied = await msg.getReplyTo()
-  const text = replied?.text || argText(msg.text)
+  const text = argText(msg.text) || (await msg.getReplyTo())?.text
   const link = parseTmeLink(text)
   if (!link) {
     await msg.replyText('Send a Telegram message link, e.g. /tg https://t.me/channel/123')

@@ -175,10 +175,9 @@ export async function systemInfo(_tg, msg) {
   )
 }
 
-/** /forward, /f: forward every t.me message link (one per line) to FORWARD_TARGET. */
+/** /forward, /f: forward every t.me message link (one per line, the argument else the replied message) to FORWARD_TARGET. */
 export async function forward(tg, msg) {
-  const replied = await msg.getReplyTo()
-  const links = extractTmeLinks(replied?.text || argText(msg.text))
+  const links = extractTmeLinks(argText(msg.text) || (await msg.getReplyTo())?.text)
   if (links.length === 0) {
     await msg.replyText('Send or reply to t.me message links, one per line.')
     return
