@@ -73,7 +73,7 @@ export async function downloadRclone(input, destDir) {
   })
 }
 
-/** /rclone, /rc: copy an rclone path (or alchemist URL) to the bot remote. */
+/** /rclone, /rc: copy an rclone path or index URL to the bot remote. */
 export async function copyCommand(tg, msg) {
   const arg = msg.command[1]
   if (!arg) {
@@ -81,7 +81,7 @@ export async function copyCommand(tg, msg) {
     return
   }
   const { rcloneRemote, bins } = getConfig()
-  const src = arg.startsWith('https://alchemist.cyou/') ? pathFromAlchemist(arg) : arg
+  const src = toRclonePath(arg, rcloneRemote)
   const status = await msg.replyText('Transfer Started...')
   try {
     await runOrThrow(bins.rclone, ['copy', '--', src, `${rcloneRemote}:${rcloneBasename(src)}`])

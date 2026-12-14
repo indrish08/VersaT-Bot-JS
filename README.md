@@ -27,7 +27,7 @@ Only Telegram users or chats listed in `ALLOWED_IDS` can use the bot.
 | `/ls [path]` | List a directory |
 | `/download`, `/dl <link>` | Download a direct link, Google Drive link or index link; reply to a media message to download it |
 | `/upload`, `/up <path or link>` | Upload a file or folder (links are downloaded first) |
-| `/rclone`, `/rc <path>` | Copy an rclone path to the bot remote |
+| `/rclone`, `/rc <path or link>` | Copy an rclone path or index link to the bot remote |
 | `/tg <t.me link>` | Download media from a Telegram message link |
 | `/forward`, `/f` | Forward linked messages (one per line) |
 | `/exec`, `/e <program> [args]` | Run a program on the server (no shell) |

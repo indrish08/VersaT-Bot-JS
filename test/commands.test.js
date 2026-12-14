@@ -28,6 +28,7 @@ Object.assign(process.env, {
   FAKE_RCLONE_LOG: rcloneLog,
 })
 const { forward } = await import('../src/commands/basic.js')
+const { copyCommand } = await import('../src/transfer/rclone.js')
 const { tgLinkDownload } = await import('../src/transfer/telegram.js')
 
 test.after(() => rm(root, { recursive: true, force: true }))
@@ -80,4 +81,22 @@ test('/forward: the typed links win over the replied message, with reply fallbac
     ['replied', 9, 'target_chat'],
     ['replied', 10, 'target_chat'],
   ])
+})
+
+const noPosixExec = process.platform === 'win32' ? 'fake rclone script needs a shebang' : false
+
+test('/rc converts jackdrive index links like /dl does', { skip: noPosixExec }, async () => {
+  const prefix = 'https://jackdrive038.workers.dev/0:/abcdefg' // the 43-character index prefix
+  const tg = { deleteMessages: async () => {} }
+  await copyCommand(tg, fakeMsg(`/rc ${prefix}Movies/My%20Film/`))
+  assert.deepEqual(JSON.parse(await readFile(rcloneLog, 'utf8')), ['copy', '--', 'bot:Movies/My Film', 'bot:My Film'])
+})
+
+test('/rc still converts alchemist links and passes raw rclone paths through', { skip: noPosixExec }, async () => {
+  const tg = { deleteMessages: async () => {} }
+  const prefix = 'https://alchemist.cyou/'.padEnd(69, 'x')
+  await copyCommand(tg, fakeMsg(`/rc ${prefix}remote/Dir/a.mkv`))
+  assert.deepEqual(JSON.parse(await readFile(rcloneLog, 'utf8')), ['copy', '--', 'remote:Dir/a.mkv', 'bot:a.mkv'])
+  await copyCommand(tg, fakeMsg('/rc gd:folder/file'))
+  assert.deepEqual(JSON.parse(await readFile(rcloneLog, 'utf8')), ['copy', '--', 'gd:folder/file', 'bot:file'])
 })
