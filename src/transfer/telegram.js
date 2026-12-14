@@ -1,5 +1,5 @@
 import { createReadStream } from 'node:fs'
-import { mkdir, readdir, rm, stat } from 'node:fs/promises'
+import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { FileLocation, InputMedia, html } from '@mtcute/node'
@@ -27,17 +27,28 @@ export function displayPath(p) {
 
 const del = (tg, m) => tg.deleteMessages([m]).catch(() => {})
 
-/** Save a Telegram media object into the download dir with a progress message. */
-async function downloadTelegramMedia(tg, media, status) {
+/**
+ * Save a Telegram media object into the download dir with a progress message.
+ * Writes to `<dest>.part` and renames on success so a failed download never
+ * leaves a truncated file under the final name.
+ */
+export async function downloadTelegramMedia(tg, media, status) {
   const { downloadDir } = getConfig()
   const fileName = sanitizeFilename(
     media.fileName || `${media.type ?? 'file'}_${Date.now()}${EXT_BY_TYPE[media.type] ?? ''}`,
   )
   const dest = path.join(downloadDir, fileName)
-  await tg.downloadToFile(dest, media, {
-    fileSize: media.fileSize,
-    progressCallback: createProgress(tg, status, { type: 'Down', fileName }),
-  })
+  const tmp = `${dest}.part`
+  try {
+    await tg.downloadToFile(tmp, media, {
+      fileSize: media.fileSize,
+      progressCallback: createProgress(tg, status, { type: 'Down', fileName }),
+    })
+    await rename(tmp, dest)
+  } catch (err) {
+    await rm(tmp, { force: true })
+    throw err
+  }
   return dest
 }
 
