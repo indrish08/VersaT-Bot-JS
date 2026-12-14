@@ -1,4 +1,4 @@
-import path from 'node:path'
+import { withFreePath } from '../lib/files.js'
 import { filenameFromDisposition, sanitizeFilename } from '../lib/format.js'
 import { responseToFile } from '../lib/http.js'
 
@@ -28,5 +28,5 @@ export async function downloadDirect(url, destDir, onProgress) {
     nameFromUrl(url) ??
     `download_${Date.now()}`
 
-  return responseToFile(res, path.join(destDir, name), onProgress)
+  return withFreePath(destDir, name, (dest) => responseToFile(res, dest, onProgress))
 }

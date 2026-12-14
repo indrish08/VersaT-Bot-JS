@@ -1,5 +1,5 @@
-import path from 'node:path'
 import { getConfig } from '../config.js'
+import { withFreePath } from '../lib/files.js'
 import { sanitizeFilename } from '../lib/format.js'
 import { runOrThrow } from '../lib/run.js'
 
@@ -67,9 +67,10 @@ export function rcloneBasename(p) {
 export async function downloadRclone(input, destDir) {
   const { rcloneRemote, bins } = getConfig()
   const src = toRclonePath(input, rcloneRemote)
-  const dest = path.join(destDir, rcloneBasename(src))
-  await runOrThrow(bins.rclone, ['copy', '--', src, dest])
-  return dest
+  return withFreePath(destDir, rcloneBasename(src), async (dest) => {
+    await runOrThrow(bins.rclone, ['copy', '--', src, dest])
+    return dest
+  })
 }
 
 /** /rclone, /rc: copy an rclone path (or alchemist URL) to the bot remote. */

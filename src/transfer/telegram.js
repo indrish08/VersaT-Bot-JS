@@ -4,6 +4,7 @@ import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { FileLocation, InputMedia, html } from '@mtcute/node'
 import { ROOT, getConfig } from '../config.js'
+import { withFreePath } from '../lib/files.js'
 import { argText, sanitizeFilename } from '../lib/format.js'
 import { parseTmeLink } from '../lib/links.js'
 import { createProgress } from '../lib/progress.js'
@@ -28,28 +29,30 @@ export function displayPath(p) {
 const del = (tg, m) => tg.deleteMessages([m]).catch(() => {})
 
 /**
- * Save a Telegram media object into the download dir with a progress message.
- * Writes to `<dest>.part` and renames on success so a failed download never
- * leaves a truncated file under the final name.
+ * Save a Telegram media object into the download dir with a progress message,
+ * under a free name ("video (1).mp4" if "video.mp4" exists). Writes to
+ * `<dest>.part` and renames on success so a failed download never leaves a
+ * truncated file under the final name.
  */
 export async function downloadTelegramMedia(tg, media, status) {
   const { downloadDir } = getConfig()
   const fileName = sanitizeFilename(
     media.fileName || `${media.type ?? 'file'}_${Date.now()}${EXT_BY_TYPE[media.type] ?? ''}`,
   )
-  const dest = path.join(downloadDir, fileName)
-  const tmp = `${dest}.part`
-  try {
-    await tg.downloadToFile(tmp, media, {
-      fileSize: media.fileSize,
-      progressCallback: createProgress(tg, status, { type: 'Down', fileName }),
-    })
-    await rename(tmp, dest)
-  } catch (err) {
-    await rm(tmp, { force: true })
-    throw err
-  }
-  return dest
+  return withFreePath(downloadDir, fileName, async (dest) => {
+    const tmp = `${dest}.part`
+    try {
+      await tg.downloadToFile(tmp, media, {
+        fileSize: media.fileSize,
+        progressCallback: createProgress(tg, status, { type: 'Down', fileName }),
+      })
+      await rename(tmp, dest)
+    } catch (err) {
+      await rm(tmp, { force: true })
+      throw err
+    }
+    return dest
+  })
 }
 
 /** Route a URL to the right downloader. */
