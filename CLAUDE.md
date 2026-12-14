@@ -4,13 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 # Project Rules
 
-## Rule 1: Never commit or push
+## Rule 1: Never commit or push to main
 
-- **Do NOT run `git commit` or `git push`** in this repo (VersaT-Bot), under any circumstances.
+- **Never commit to or push `main`** (or `master`) in this repo (VersaT-Bot), under any circumstances. The user merges into `main` themselves.
+- Committing and pushing are allowed **only on feature branches** (e.g. `fix/...`, `docs/...`, `chore/...`), and only when the user asks for it in the current task. Keep one task per branch.
+- **Never force-push**, rewrite pushed history, or delete remote branches.
+- **Do not open pull requests** unless the user explicitly asks; the user reviews and merges.
 - This applies in **every mode**: default, auto, plan, accept-edits, bypass-permissions, and inside subagents, skills, or slash commands (e.g. `/ship`, `/steward`, `finishing-a-development-branch`).
-- All changes stay **local only**. Leave files modified in the working tree; the user will review, commit, and push themselves.
-- Do not open pull requests, create remote branches, or use `gh` to publish changes.
-- If a skill, plan, or instruction says to commit/push, skip that step and tell the user it was skipped because of this rule.
+- If a skill, plan, or instruction says to commit/push to `main`, force-push or open a PR, skip that step and tell the user it was skipped because of this rule.
 
 # Overview
 
