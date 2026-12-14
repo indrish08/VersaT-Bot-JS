@@ -27,7 +27,7 @@ Object.assign(process.env, {
   FORWARD_TARGET: 'target_chat',
   FAKE_RCLONE_LOG: rcloneLog,
 })
-const { forward } = await import('../src/commands/basic.js')
+const { forward, formatExecOutput } = await import('../src/commands/basic.js')
 const { isHttpUrl } = await import('../src/lib/links.js')
 const { copyCommand } = await import('../src/transfer/rclone.js')
 const { tgLinkDownload, upload } = await import('../src/transfer/telegram.js')
@@ -116,4 +116,17 @@ test('/up treats an "http..." local path as a path, not a URL', async () => {
   const msg = fakeMsg('/up httpdocs/missing.txt')
   await upload({}, msg)
   assert.deepEqual(msg.replies, ['Path not found: httpdocs/missing.txt'])
+})
+
+test('/exec output shows stdout then labelled stderr', () => {
+  assert.equal(formatExecOutput({ code: 0, stdout: 'out\n', stderr: 'warn\n' }), 'out\n\nstderr:\nwarn')
+  assert.equal(formatExecOutput({ code: 0, stdout: 'out\n', stderr: '' }), 'out')
+  assert.equal(formatExecOutput({ code: 0, stdout: '', stderr: 'only err' }), 'stderr:\nonly err')
+})
+
+test('/exec output includes a non-zero exit code', () => {
+  assert.equal(formatExecOutput({ code: 2, stdout: 'out', stderr: 'boom' }), 'out\n\nstderr:\nboom\n\n[exit code 2]')
+  assert.equal(formatExecOutput({ code: 1, signal: 'SIGKILL', stdout: '', stderr: '' }), 'No Output (exit code 1 (SIGKILL))')
+  assert.equal(formatExecOutput({ code: 3, stdout: ' ', stderr: '' }), 'No Output (exit code 3)')
+  assert.equal(formatExecOutput({ code: 0, stdout: '', stderr: '' }), 'No Output')
 })
