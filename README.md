@@ -124,6 +124,18 @@ VersaT-Bot can run programs on your server, so nobody can use it until you allow
 
 [![Deploy to Heroku](https://www.herokucdn.com/deploy/button.svg)](https://heroku.com/deploy?template=https://github.com/indrish08/VersaT-Bot-JS)
 
+**Google Colab**: run the bot from a notebook with no server of your own.
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/indrish08/VersaT-Bot-JS/blob/main/colab.ipynb)
+
+1. Click the badge to open [`colab.ipynb`](colab.ipynb).
+2. In Colab's 🔑 **Secrets** panel (left sidebar), add `API_ID`, `API_HASH`, `BOT_TOKEN` and `ALLOWED_IDS`, and switch on **Notebook access** for each one. You can also add `NOTIFY_IDS`, `RCLONE_CONFIG_URL`, `GDRIVE_REMOTE`, `RCLONE_REMOTE`, `SPLIT_SIZE` or `FORWARD_TARGET` if you need them.
+3. Run **Setup**. It installs Node.js 22 and `rar`, clones the repo, copies the secrets into environment variables, and runs `npm ci` and `npm run setup`.
+4. Run **Start bot**. The bot stays up while that cell is running.
+
+> [!NOTE]
+> Your credentials stay in Colab Secrets, not in the notebook, so you can share the notebook safely. Colab runtimes are temporary: they disconnect when idle or after a few hours, and `/content` is wiped. To bring the bot back, run both cells again. The bot logs in again with `BOT_TOKEN`, so nothing needs to persist. Use the `RCLONE_CONFIG_URL` secret to load your rclone config on each run.
+
 ## 🧩 How it works
 
 ```text
