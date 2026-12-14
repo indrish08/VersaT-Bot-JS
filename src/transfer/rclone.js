@@ -1,5 +1,5 @@
-import path from 'node:path'
 import { getConfig } from '../config.js'
+import { withFreePath } from '../lib/files.js'
 import { sanitizeFilename } from '../lib/format.js'
 import { runOrThrow } from '../lib/run.js'
 
@@ -67,12 +67,13 @@ export function rcloneBasename(p) {
 export async function downloadRclone(input, destDir) {
   const { rcloneRemote, bins } = getConfig()
   const src = toRclonePath(input, rcloneRemote)
-  const dest = path.join(destDir, rcloneBasename(src))
-  await runOrThrow(bins.rclone, ['copy', '--', src, dest])
-  return dest
+  return withFreePath(destDir, rcloneBasename(src), async (dest) => {
+    await runOrThrow(bins.rclone, ['copy', '--', src, dest])
+    return dest
+  })
 }
 
-/** /rclone, /rc: copy an rclone path (or alchemist URL) to the bot remote. */
+/** /rclone, /rc: copy an rclone path or index URL to the bot remote. */
 export async function copyCommand(tg, msg) {
   const arg = msg.command[1]
   if (!arg) {
@@ -80,7 +81,7 @@ export async function copyCommand(tg, msg) {
     return
   }
   const { rcloneRemote, bins } = getConfig()
-  const src = arg.startsWith('https://alchemist.cyou/') ? pathFromAlchemist(arg) : arg
+  const src = toRclonePath(arg, rcloneRemote)
   const status = await msg.replyText('Transfer Started...')
   try {
     await runOrThrow(bins.rclone, ['copy', '--', src, `${rcloneRemote}:${rcloneBasename(src)}`])

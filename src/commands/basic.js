@@ -84,12 +84,18 @@ export async function exec(_tg, msg) {
     await msg.replyText(e.message)
     return
   }
-  const output = res.stdout || res.stderr
-  if (!output.trim()) {
-    await msg.replyText(res.code === 0 ? 'No Output' : `No Output (exit code ${res.code})`)
-    return
-  }
-  await replyLong(msg, output)
+  await replyLong(msg, formatExecOutput(res))
+}
+
+/** /exec reply text: stdout, then labelled stderr, then the exit code when it is non-zero. */
+export function formatExecOutput({ code, signal, stdout, stderr }) {
+  const status = code === 0 ? '' : `exit code ${code}${signal ? ` (${signal})` : ''}`
+  if (!stdout.trim() && !stderr.trim()) return status ? `No Output (${status})` : 'No Output'
+  const parts = []
+  if (stdout.trim()) parts.push(stdout.trimEnd())
+  if (stderr.trim()) parts.push(`stderr:\n${stderr.trimEnd()}`)
+  if (status) parts.push(`[${status}]`)
+  return parts.join('\n\n')
 }
 
 /**
@@ -175,10 +181,9 @@ export async function systemInfo(_tg, msg) {
   )
 }
 
-/** /forward, /f: forward every t.me message link (one per line) to FORWARD_TARGET. */
+/** /forward, /f: forward every t.me message link (one per line, the argument else the replied message) to FORWARD_TARGET. */
 export async function forward(tg, msg) {
-  const replied = await msg.getReplyTo()
-  const links = extractTmeLinks(replied?.text || argText(msg.text))
+  const links = extractTmeLinks(argText(msg.text) || (await msg.getReplyTo())?.text)
   if (links.length === 0) {
     await msg.replyText('Send or reply to t.me message links, one per line.')
     return

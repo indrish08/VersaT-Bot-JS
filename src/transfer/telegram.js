@@ -1,11 +1,12 @@
 import { createReadStream } from 'node:fs'
-import { mkdir, readdir, rm, stat } from 'node:fs/promises'
+import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { FileLocation, InputMedia, html } from '@mtcute/node'
 import { ROOT, getConfig } from '../config.js'
+import { withFreePath } from '../lib/files.js'
 import { argText, sanitizeFilename } from '../lib/format.js'
-import { parseTmeLink } from '../lib/links.js'
+import { isHttpUrl, parseTmeLink } from '../lib/links.js'
 import { createProgress } from '../lib/progress.js'
 import { runOrThrow } from '../lib/run.js'
 import { downloadDirect } from './direct.js'
@@ -27,18 +28,31 @@ export function displayPath(p) {
 
 const del = (tg, m) => tg.deleteMessages([m]).catch(() => {})
 
-/** Save a Telegram media object into the download dir with a progress message. */
-async function downloadTelegramMedia(tg, media, status) {
+/**
+ * Save a Telegram media object into the download dir with a progress message,
+ * under a free name ("video (1).mp4" if "video.mp4" exists). Writes to
+ * `<dest>.part` and renames on success so a failed download never leaves a
+ * truncated file under the final name.
+ */
+export async function downloadTelegramMedia(tg, media, status) {
   const { downloadDir } = getConfig()
   const fileName = sanitizeFilename(
     media.fileName || `${media.type ?? 'file'}_${Date.now()}${EXT_BY_TYPE[media.type] ?? ''}`,
   )
-  const dest = path.join(downloadDir, fileName)
-  await tg.downloadToFile(dest, media, {
-    fileSize: media.fileSize,
-    progressCallback: createProgress(tg, status, { type: 'Down', fileName }),
+  return withFreePath(downloadDir, fileName, async (dest) => {
+    const tmp = `${dest}.part`
+    try {
+      await tg.downloadToFile(tmp, media, {
+        fileSize: media.fileSize,
+        progressCallback: createProgress(tg, status, { type: 'Down', fileName }),
+      })
+      await rename(tmp, dest)
+    } catch (err) {
+      await rm(tmp, { force: true })
+      throw err
+    }
+    return dest
   })
-  return dest
 }
 
 /** Route a URL to the right downloader. */
@@ -169,7 +183,7 @@ export async function upload(tg, msg) {
   }
 
   let target
-  if (msg.command[1].startsWith('http')) {
+  if (isHttpUrl(msg.command[1])) {
     target = await downloadMedia(tg, msg)
     if (!target) return
   } else {
@@ -189,10 +203,9 @@ export async function upload(tg, msg) {
   await msg.answerText(html`<b>Upload Completed : ${path.basename(target)}</b>`)
 }
 
-/** /tg: download the media of a t.me message link (from the argument or the replied message). */
+/** /tg: download the media of a t.me message link (the argument, else the replied message). */
 export async function tgLinkDownload(tg, msg) {
-  const replied = await msg.getReplyTo()
-  const text = replied?.text || argText(msg.text)
+  const text = argText(msg.text) || (await msg.getReplyTo())?.text
   const link = parseTmeLink(text)
   if (!link) {
     await msg.replyText('Send a Telegram message link, e.g. /tg https://t.me/channel/123')

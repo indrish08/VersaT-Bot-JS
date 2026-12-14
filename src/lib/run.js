@@ -1,14 +1,17 @@
 import { spawn } from 'node:child_process'
 
 const MAX_OUTPUT = 20 * 1024 * 1024 // cap captured output so a chatty process can't exhaust memory
+const KILL_GRACE_MS = 5000 // after a timeout's SIGTERM, wait this long before SIGKILL
 
 /**
  * Run a program with an argv array. Never uses a shell, so user-supplied
  * arguments can't inject extra commands.
  * Resolves with { code, stdout, stderr } (strings); rejects only if the
  * program can't be started (e.g. not installed).
+ * On timeout the program gets SIGTERM, then SIGKILL if it is still running
+ * `killGrace` ms later.
  */
-export function run(command, args = [], { cwd, timeout = 0, env } = {}) {
+export function run(command, args = [], { cwd, timeout = 0, env, killGrace = KILL_GRACE_MS } = {}) {
   return new Promise((resolve, reject) => {
     let child
     try {
@@ -25,9 +28,22 @@ export function run(command, args = [], { cwd, timeout = 0, env } = {}) {
 
     // Own timer instead of spawn's `timeout` option: that one is only cleared on
     // 'exit', which never fires when the program fails to start, leaking the timer.
-    const timer = timeout > 0 ? setTimeout(() => child.kill(), timeout) : null
+    let killTimer = null
+    const timer =
+      timeout > 0
+        ? setTimeout(() => {
+            child.kill('SIGTERM')
+            killTimer = setTimeout(() => child.kill('SIGKILL'), killGrace)
+          }, timeout)
+        : null
+    const clearTimers = () => {
+      clearTimeout(timer)
+      clearTimeout(killTimer)
+    }
+    // 'close' can lag 'exit' while a grandchild still holds stdio; the process itself is gone
+    child.on('exit', clearTimers)
     const cleanup = () => {
-      if (timer) clearTimeout(timer)
+      clearTimers()
       child.stdout?.destroy()
       child.stderr?.destroy()
     }

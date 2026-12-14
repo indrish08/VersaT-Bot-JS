@@ -39,3 +39,10 @@ test('loadConfig parses ID lists and split size', () => {
   assert.deepEqual(c.notifyIds, [-100123])
   assert.equal(c.splitSize, 5000000)
 })
+
+test('loadConfig parses and validates OWNER_IDS', () => {
+  assert.deepEqual(loadConfig(base).ownerIds, [])
+  assert.deepEqual(loadConfig({ ...base, OWNER_IDS: '111, 222' }).ownerIds, [111, 222])
+  assert.throws(() => loadConfig({ ...base, OWNER_IDS: '111,abc' }), /OWNER_IDS: "abc" is not a numeric/)
+  assert.throws(() => loadConfig({ ...base, OWNER_IDS: '-1001956807784' }), /OWNER_IDS: "-1001956807784" is a chat ID/)
+})

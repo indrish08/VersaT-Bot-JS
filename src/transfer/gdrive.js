@@ -1,5 +1,5 @@
-import path from 'node:path'
 import { getConfig } from '../config.js'
+import { withFreePath } from '../lib/files.js'
 import { filenameFromDisposition, sanitizeFilename } from '../lib/format.js'
 import { responseToFile } from '../lib/http.js'
 import { runOrThrow } from '../lib/run.js'
@@ -45,7 +45,7 @@ async function downloadFile(id, destDir, onProgress) {
   }
 
   const name = filenameFromDisposition(res.headers.get('content-disposition')) ?? id
-  return responseToFile(res, path.join(destDir, name), onProgress)
+  return withFreePath(destDir, name, (dest) => responseToFile(res, dest, onProgress))
 }
 
 async function downloadFolder(id, destDir) {
@@ -54,10 +54,11 @@ async function downloadFolder(id, destDir) {
     throw new Error('Downloading Drive folders needs an rclone Google Drive remote. Set GDRIVE_REMOTE in .env.')
   }
   const name = (await folderName(id)) ?? id
-  const dest = path.join(destDir, name)
-  // connection-string syntax points the configured drive remote at this folder
-  await runOrThrow(bins.rclone, ['copy', '--', `${gdriveRemote},root_folder_id=${id}:`, dest])
-  return dest
+  return withFreePath(destDir, name, async (dest) => {
+    // connection-string syntax points the configured drive remote at this folder
+    await runOrThrow(bins.rclone, ['copy', '--', `${gdriveRemote},root_folder_id=${id}:`, dest])
+    return dest
+  })
 }
 
 /** Best-effort folder name from the public folder page title ("Name - Google Drive"). */
